@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Hotel Network Monitor</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182d41;--muted:#52667a;--line:#dce3e7;--green:#006c61;--paper:#f3f6f7;--alert:#ac432b}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
+main,header>div{width:min(1100px,93%);margin:auto}
+header{background:#10293b;color:white}
+header>div,.flex,.tools,.brand,.row,.between,.buttons,.label{display:flex;align-items:center;gap:12px}
+header>div,.between,.row{justify-content:space-between}
+header>div{min-height:74px}
+.brand{font-size:18px;font-weight:680;letter-spacing:-.4px;line-height:1.16}
+.brand svg{width:39px;height:39px;flex-shrink:0}
+button,input,select{font:inherit;border:1px solid #cbd6dc;border-radius:9px;color:var(--ink);background:white;padding:9px 13px;min-height:42px;max-width:100%}
+input{min-width:0;width:100%}
+button,select{cursor:pointer;font-size:14px;font-weight:600}
+button:hover,select:hover{border-color:var(--green);background-color:#f3fbfa}
+:focus-visible{outline:3px solid #348dd4;outline-offset:3px}
+header select{color:white;background:#1c3b50;border-color:#466074;padding:5px 9px;min-height:36px}
+header select:hover{background:#244960}
+.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:#004f48}
+main{padding:29px 0 24px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.24;letter-spacing:-1px}
+h2{font-size:18px;letter-spacing:-.35px}
+small,.sub,footer,.time{color:var(--muted);font-size:13px}
+.sub{margin:6px 0 0}
+.between,.buttons,.tools{flex-wrap:wrap;gap:10px}
+.top{margin-bottom:21px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.card,dialog{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 4px #11273304}
+.stat{padding:18px 21px;border-top:3px solid #1d516c}
+.stat:nth-child(2){border-top-color:#e87b56}
+.stat:nth-child(3){border-top-color:#159480}
+.stat>span{display:block;font-size:14px;color:var(--muted);font-weight:550}
+.stat b{display:block;font-size:clamp(23px,3vw,33px);letter-spacing:-1.1px;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.panel{padding:21px 23px;margin:16px 0}
+.hint{background:#e4f3f0;color:#14594f;border:1px solid #c9e6e1;border-radius:12px;padding:12px 18px;font-size:14px}
+.hint button{min-height:36px;color:var(--green);border:1px solid #adcdc9}
+.device{display:grid;grid-template-columns:minmax(136px,24%) 1fr minmax(82px,auto);gap:16px;align-items:center;padding:11px 0}
+.device+.device{border-top:1px solid #edf1f3}
+.track{height:16px;position:relative;border-radius:4px;background:repeating-linear-gradient(90deg,transparent,transparent calc(25% - 1px),#d4dfe4 calc(25% - 1px),#d4dfe4 25%),#edf2f4;overflow:hidden}
+.interval{position:absolute;background:#188e80;min-width:3px;height:100%;border-radius:3px}
+.open{background:#df704e}
+.amount{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+#bars{margin:14px 0 4px}
+.legend,.name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.legend{font-weight:400;font-size:13px;flex-wrap:wrap;gap:12px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#188e80;flex-shrink:0}
+.dot.open{background:#df704e}
+.tablewrap{margin:14px -23px -10px;overflow:auto}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14px}
+th,td{padding:13px 12px;border-top:1px solid #e6ebee;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--muted);background:#f7f9fa;font-weight:550}
+tr>*:first-child{padding-left:23px;white-space:normal;min-width:145px;max-width:270px;overflow-wrap:anywhere;font-weight:600}
+tr>*:last-child{padding-right:23px;text-align:right}
+td button{padding:5px 9px;font-size:13px;min-height:34px;margin:2px}
+td .remove{border-color:transparent;color:#9b412d}
+.pill{color:var(--alert);background:#fff0e9;padding:4px 9px;border-radius:20px;font-weight:600;font-size:13px}
+.empty{text-align:center;padding:26px 12px;color:var(--muted)}
+footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0}
+dialog{width:min(460px,94%);padding:24px;color:var(--ink)}
+dialog::backdrop{background:#11273780}
+form label{display:block;margin:16px 0 5px;font-weight:600}
+form .buttons{margin-top:22px;justify-content:flex-end}
+#warning,#error{color:#8b321b;margin-top:10px;font-weight:500}
+[hidden],#warning:empty,#error:empty,#flash:empty{display:none!important}
+#flash{margin-top:12px;color:var(--green)}
+@media(max-width:760px){
+header>div{min-height:66px}
+.brand{font-size:16px}
+main{padding-top:20px}
+.top .tools{width:100%;justify-content:space-between}
+.stats{gap:7px}
+.stat{padding:11px;display:flex;flex-direction:column;justify-content:space-between}
+.stat>span{font-size:12px;overflow-wrap:anywhere}
+.stat b{font-size:22px;line-height:1.18}
+.panel{padding:16px}
+.device{grid-template-columns:1fr auto;gap:6px}
+.track{grid-row:2;grid-column:1/-1;height:13px}
+.tablewrap{margin:5px 0 -7px}
+table,tbody,td{display:block}
+thead{display:none}
+tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding:14px 0}
+tr>*:first-child,tr>*:last-child,td{padding:0;border:0;text-align:left;min-width:0;max-width:none;white-space:normal}
+td:first-child,td:last-child{grid-column:1/-1}
+td:first-child{font-size:16px}
+td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+td:nth-child(4){grid-column:1/-1}
+td:nth-child(4)::before{display:inline;margin-right:8px}
+.hint{padding:12px}
+}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){grid-column:1/-1;flex-direction:row;align-items:center;gap:10px}.stat:nth-child(3) b{margin:0;white-space:nowrap}.tools{gap:6px}button,select{padding:9px 10px}}
+@media print{body{background:white}button,select,.tools,.hint,dialog,#flash,td:last-child,th:last-child{display:none!important}header{background:white;color:var(--ink)}.track,.interval,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.panel,.tablewrap{overflow:visible}tr,.device{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div>
+ <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#71deca"/><path d="M6 21h7l4-10 6 18 4-8h7" stroke="#10293b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Hotel Network Monitor</div>
+ <select id="lang" aria-label="Language / Язык / Dil"><option value="ru">RU</option><option value="az">AZ</option><option value="en">EN</option></select>
+</div></header>
+<main>
+ <section class="between top">
+  <div><h1 data-t="title"></h1><p class="sub" id="clock"></p></div>
+  <div class="tools"><select id="span" aria-label="Period / Период / Müddət"><option value="24" data-t="day"></option><option value="168" data-t="week"></option><option value="720" data-t="month"></option><option value="all" data-t="all"></option></select>
+  <button id="add" class="primary" data-t="new"></button></div>
+ </section>
+ <section class="hint between" id="banner"><span id="mode"></span><button id="switch"></button></section>
+ <p id="warning" role="alert"></p><p id="flash" role="status"></p>
+ <div class="stats">
+  <section class="card stat"><span data-t="count"></span><b id="total"></b></section>
+  <section class="card stat"><span data-t="active"></span><b id="active"></b></section>
+  <section class="card stat"><span data-t="duration"></span><b id="down"></b></section>
+ </div>
+ <section class="card panel">
+  <div class="between"><h2 data-t="timeline"></h2><div class="legend"><span><i class="dot"></i><span data-t="closed"></span></span><span><i class="dot open"></i><span data-t="pending"></span></span></div></div>
+  <div id="bars"></div><p class="sub" data-t="note"></p>
+ </section>
+ <section class="card panel">
+  <div class="between"><h2 data-t="entries"></h2><div class="buttons">
+    <button id="load" data-t="import"></button><input id="file" type="file" accept=".csv,text/csv" hidden>
+    <button id="export" data-t="export"></button><button id="print" data-t="print"></button>
+  </div></div>
+  <p class="sub" data-t="csv"></p>
+  <div class="tablewrap"><table>
+   <thead><tr><th data-t="device"></th><th data-t="start"></th><th data-t="end"></th><th data-t="length"></th><th data-t="actions"></th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table><div id="empty" class="empty" data-t="empty"></div></div>
+ </section>
+ <footer><span id="privacy"></span><span>Hotel Network Monitor · v1.0.0</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="heading">
+ <form id="editor">
+  <h2 id="heading" data-t="new"></h2>
+  <label for="name" data-t="device"></label><input id="name" required maxlength="64" list="suggestions" autocomplete="off"><datalist id="suggestions"></datalist>
+  <label for="start" data-t="start"></label><input id="start" type="datetime-local" required>
+  <label for="end" data-t="end"></label><input id="end" type="datetime-local"><small data-t="help"></small>
+  <p id="error" role="alert"></p>
+  <div class="buttons"><button type="button" id="cancel" data-t="cancel"></button><button type="submit" class="primary" data-t="save"></button></div>
+ </form>
+</dialog>
+<script id="engine">
+'use strict';
+// Intervals use milliseconds and an exclusive right boundary. A null end means still open.
+const MINUTE = 60000;
+function mergePeriods(periods) {
+  const result = [];
+  for (const [start, end] of [...periods].sort((a,b) => a[0]-b[0])) {
+    const prev = result.at(-1);
+    if (prev && start <= prev[1]) prev[1] = Math.max(end, prev[1]);
+    else result.push([start,end]);
+  }
+  return result;
+}
+function duration(periods) {
+  return mergePeriods(periods).reduce((sum,[left,right]) => sum + right-left, 0);
+}
+function summarize(events, from, now) {
+  const visible = events.filter(e => e.start <= now && (e.end === null || e.end > from))
+    .sort((a,b) => b.start-a.start);
+  const groups = new Map(), all = [];
+  for (const event of visible) {
+    const {device,start,end}=event;
+    const period=[Math.max(start,from), Math.min(end ?? now,now)];
+    if (!groups.has(device)) groups.set(device,{periods:[],active:false});
+    const group=groups.get(device);
+    group.periods.push(period);
+    if (end===null) group.active=true;
+    all.push(period);
+  }
+  return {visible,groups,down:duration(all),active:[...groups.values()].filter(g=>g.active).length};
+}
+function localMinute(ms) {
+  const d=new Date(ms);
+  return new Date(ms - d.getTimezoneOffset()*MINUTE).toISOString().slice(0,16);
+}
+function parseTime(value) {
+  const clean=value.trim().replace(' ','T');
+  const ms=Date.parse(clean);
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(clean) || !Number.isFinite(ms) || localMinute(ms)!==clean)
+    throw Error('badDate');
+  return ms;
+}
+function makeEvent(label, startValue, endValue, now) {
+  const device=label.normalize('NFC').trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._()/#–-]{0,63}$/u.test(device)) throw Error('badName');
+  const start=parseTime(startValue), end=endValue.trim()?parseTime(endValue):null;
+  if (start>now || (end!==null && (end<start || end>now))) throw Error('badRange');
+  return {device,start,end};
+}
+// A device and start minute identify a single event. Import can close an open event.
+function combine(current, additions) {
+  const map=new Map();
+  for (const e of [...current,...additions]) {
+    const key=JSON.stringify([e.device,e.start]);
+    const previous=map.get(key);
+    if (previous && previous.end!==null) {
+      if (e.end!==null && previous.end!==e.end) throw Error('conflict');
+      continue;
+    }
+    map.set(key,e);
+  }
+  if (map.size>5000) throw Error('large');
+  const seen=new Set();
+  for(const e of map.values()) if(e.end===null) {
+    if(seen.has(e.device)) throw Error('duplicate');
+    seen.add(e.device);
+  }
+  return [...map.values()];
+}
+function toCSV(events) {
+  const lines=events.map(e=>[e.device,localMinute(e.start),e.end===null?'':localMinute(e.end)].join(','));
+  return '\uFEFF'+['device,start,end',...lines].join('\r\n')+'\r\n';
+}
+function fromCSV(text,now) {
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/);
+  const header=lines.shift().trim().toLowerCase();
+  const sep=header==='device,start,end'?',':header==='device;start;end'?';':null;
+  if(!sep) throw Error('badHeader');
+  const events=[];
+  for(let i=0;i<lines.length;i++){
+    if(!lines[i].trim()) continue;
+    try {
+      const parts=lines[i].split(sep).map(x=>x.trim().replace(/^"([^"]*)"$/,'$1'));
+      if(parts.length!==3) throw Error('badHeader');
+      events.push(makeEvent(...parts,now));
+    } catch(error) {error.row=i+2;throw error}
+    if(events.length>5000) throw Error('large');
+  }
+  if(!events.length) throw Error('noData');
+  return events;
+}
+</script>
+<script>
+'use strict';
+const messages={
+  ru:{
+    all:'Весь журнал',
+    title:'Журнал сетевых сбоев',day:'За 24 часа',week:'За 7 дней',month:'За 30 дней',new:'+ Добавить сбой',
+    sample:'Демо · Вымышленные события. Изменения в примере не сохраняются.',exit:'Открыть мой журнал',
+    real:'Мой журнал · Ручной ввод или импорт CSV. Автоматического опроса сети нет.',demo:'Показать пример',
+    count:'Сбоев за период',active:'Без связи по журналу',duration:'Общее время сбоев',timeline:'Простой по устройствам',
+    closed:'Восстановлено',pending:'Нет связи',note:'На шкале слева начало периода, справа текущее время. Общий итог учитывает пересечения один раз.',
+    entries:'События',import:'Импорт CSV',export:'Скачать CSV',print:'Печать',csv:'В таблице указана полная длительность события. В CSV выгружается весь журнал.',
+    device:'Устройство',start:'Начало',end:'Восстановление',length:'Длительность',actions:'Действия',
+    empty:'За выбранный период записей нет.',none:'Нет данных о сбоях',restore:'Связь восстановлена',remove:'Удалить',delete:'Удалить эту запись?',
+    name:'Например, Wi-Fi Lobby',help:'Оставь поле пустым, если связь ещё не восстановлена.',cancel:'Отмена',save:'Сохранить',
+    privacy:'Данные остаются в этом браузере. Для резервной копии скачай CSV.',volatile:'Хранилище браузера недоступно. Скачай CSV перед закрытием.',
+    badDate:'Проверь дату и время. Формат YYYY-MM-DD HH:mm.',badName:'Начни с буквы или цифры. Используй короткое имя без запятых.',
+    badRange:'Время окончания не может быть раньше начала. Будущие даты недопустимы.',
+    badHeader:'Нужны столбцы device,start,end с разделителем запятая или точка с запятой.',duplicate:'У этого устройства уже есть незакрытый сбой.',
+    conflict:'С таким началом уже есть запись с другим временем восстановления.',same:'Такая запись уже есть.',large:'Лимит 2 МБ и 5 000 записей.',noData:'В файле нет событий.',
+    imported:'Журнал обновлён. Обработано строк',line:'Строка',read:'Не удалось прочитать файл.',hour:'ч',min:'мин',demoTag:'ДЕМО',now:'Местное время',
+    switchImport:'Загрузить CSV в личный журнал? Демо не попадёт в него.',restoreCheck:'Отметить восстановление связи сейчас?'
+  },
+  en:{
+    all:'All dates',
+    title:'Network outage log',day:'Last 24 hours',week:'Last 7 days',month:'Last 30 days',new:'+ Add outage',
+    sample:'Demo · Fictional incidents. Changes to this example are temporary.',exit:'Open my log',real:'My log · Enter events or import CSV. No automatic network checks.',demo:'Show example',
+    count:'Outages in period',active:'Devices logged down',duration:'Total outage time',timeline:'Downtime by device',
+    closed:'Restored',pending:'Still down',note:'The timeline runs from the start of the period to now. Overlapping time counts once in the overall total.',
+    entries:'Incidents',import:'Import CSV',export:'Download CSV',print:'Print',csv:'Rows show the full length of each event. CSV exports the entire log.',
+    device:'Device',start:'Started',end:'Restored',length:'Duration',actions:'Actions',empty:'No entries in this period.',none:'No outages recorded',
+    restore:'Mark restored',remove:'Delete',delete:'Delete this entry?',name:'For example, Lobby Wi-Fi',help:'Leave blank for an ongoing outage.',
+    cancel:'Cancel',save:'Save',privacy:'Records stay in this browser. Download a CSV backup.',volatile:'Browser storage unavailable. Download CSV before closing.',
+    badDate:'Check the date and time. Use YYYY-MM-DD HH:mm.',badName:'Start with a letter or number. Use a short label without commas.',
+    badRange:'End must follow or equal the start. Future dates are not allowed.',badHeader:'Use device,start,end with comma or semicolon separators.',
+    duplicate:'This device already has an open outage.',conflict:'Another restoration time exists for this device and start.',same:'This entry already exists.',
+    large:'Maximum 2 MB and 5,000 entries.',noData:'The file has no entries.',imported:'Log updated. Rows processed',line:'Row',read:'Could not read file.',
+    hour:'h',min:'min',demoTag:'DEMO',now:'Local time',switchImport:'Import CSV into your personal log? Demo records stay separate.',restoreCheck:'Mark this device restored now?'
+  },
+  az:{
+    all:'Bütün tarixlər',
+    title:'Şəbəkə nasazlıqları jurnalı',day:'Son 24 saat',week:'Son 7 gün',month:'Son 30 gün',new:'+ Nasazlıq əlavə et',
+    sample:'Nümunə · Məlumatlar şərtidir. Nümunədə dəyişikliklər saxlanmır.',exit:'Jurnalımı aç',real:'Mənim jurnalım · Əl ilə daxil et və ya CSV faylından yüklə. Şəbəkə avtomatik yoxlanılmır.',demo:'Nümunəyə bax',
+    count:'Nasazlıqların sayı',active:'Əlaqəsi kəsilən cihazlar',duration:'Ümumi fasilə müddəti',timeline:'Cihazlar üzrə fasilələr',
+    closed:'Bərpa olunub',pending:'Əlaqə yoxdur',note:'Şkala dövrün əvvəlindən indiki vaxta qədərdir. Üst-üstə düşən fasilələr ümumi müddətdə bir dəfə hesablanır.',
+    entries:'Hadisələr',import:'CSV faylını aç',export:'CSV endir',print:'Çap et',csv:'Cədvəldə hadisənin tam müddəti göstərilir. CSV faylına bütün jurnal yazılır.',
+    device:'Cihaz',start:'Başlama vaxtı',end:'Bərpa vaxtı',length:'Müddət',actions:'Əməliyyatlar',empty:'Bu dövr üçün qeyd yoxdur.',none:'Nasazlıq qeydə alınmayıb',
+    restore:'Əlaqə bərpa olundu',remove:'Sil',delete:'Bu qeyd silinsin?',name:'Məsələn, Lobbi Wi-Fi',help:'Əlaqə bərpa edilməyibsə, boş saxla.',
+    cancel:'Ləğv et',save:'Yadda saxla',privacy:'Məlumatlar bu brauzerdə qalır. Ehtiyat nüsxə üçün CSV faylını endir.',volatile:'Yaddaş əlçatan deyil. Səhifəni bağlamazdan əvvəl CSV faylını endir.',
+    badDate:'Tarixi və vaxtı yoxla. Format YYYY-MM-DD HH:mm.',badName:'Hərf və ya rəqəmlə başla. Vergülsüz qısa ad seç.',
+    badRange:'Bərpa vaxtı başlanğıcdan əvvəl ola bilməz. Gələcək vaxtı seçmə.',badHeader:'device,start,end sütunlarını vergül və ya nöqtəli vergüllə ayır.',
+    duplicate:'Bu cihaz üçün artıq açıq qeyd var.',conflict:'Həmin başlanğıc vaxtı üçün fərqli bərpa vaxtı var.',same:'Bu qeyd artıq mövcuddur.',
+    large:'Hədd 2 MB və 5 000 qeyddir.',noData:'Faylda qeyd yoxdur.',imported:'Jurnal yeniləndi. İşlənmiş sətirlər',line:'Sətir',read:'Faylı oxumaq mümkün olmadı.',
+    hour:'saat',min:'dəq',demoTag:'NÜMUNƏ',now:'Yerli vaxt',switchImport:'CSV şəxsi jurnala əlavə edilsin? Nümunə qeydləri ayrıca qalacaq.',restoreCheck:'Əlaqənin indi bərpa olunduğunu təsdiqləyirsən?'
+  }
+};
+const $=id=>document.getElementById(id);
+const key='hnm.log.v1';
+let lang='ru',saved=[],storageOK=true;
+const t=k=>messages[lang][k];
+const nowMinute=()=>Math.floor(Date.now()/MINUTE)*MINUTE;
+function node(type,text,style) {
+  const el=document.createElement(type);
+  if(text!==undefined) el.textContent=text;
+  if(style) el.className=style;
+  return el;
+}
+function sample() {
+  const now=nowMinute();
+  return [['Internet',865,818],['Lobby Wi-Fi',852,802],['Printer 01',415,401],['Lobby Wi-Fi',238,231],['Wi-Fi 02',26,null]]
+    .map(([device,a,b])=>({device,start:now-a*MINUTE,end:b===null?null:now-b*MINUTE}));
+}
+let examples=sample(),demo=true;
+try{
+  const locale=localStorage.getItem('hnm.lang');
+  if(Object.hasOwn(messages,locale)) lang=locale;
+  const data=localStorage.getItem(key);
+  if(data!==null) {
+    const parsed=JSON.parse(data);
+    if(!Array.isArray(parsed) || parsed.some(e=>!e || typeof e.device!=='string' || !Number.isFinite(e.start) ||
+      (e.end!==null && (!Number.isFinite(e.end) || e.end<e.start)))) throw Error('read');
+    saved=combine([],parsed);
+    demo=false;
+  }
+} catch {storageOK=false}
+function storeLog(data) {
+  saved=data;
+  if(storageOK) try {localStorage.setItem(key,JSON.stringify(saved))} catch {storageOK=false}
+}
+function commit(data) {
+  if(demo) examples=data;
+  else storeLog(data);
+  $('flash').textContent='';
+  render();
+}
+function records(){return demo?examples:saved}
+function timeText(ms) {
+  const minutes=Math.max(0,Math.floor(ms/MINUTE));
+  const h=Math.floor(minutes/60),m=minutes%60;
+  return [h?h+' '+t('hour'):'',(!h||m)?m+' '+t('min'):''].filter(Boolean).join(' ');
+}
+function stamp(ms) {
+  const [date,time]=localMinute(ms).split('T');
+  return date.split('-').reverse().join('.')+' '+time;
+}
+function render() {
+  const now=nowMinute(), range=$('span').value;
+  const from=range==='all'? Math.min(now-60*MINUTE,...records().map(e=>e.start))-MINUTE : now-Number(range)*60*MINUTE;
+  const {visible,groups,active,down}=summarize(records(),from,now);
+  $('clock').textContent=(demo?t('demoTag')+' · ':'')+t('now')+' · '+stamp(from)+' — '+stamp(now);
+  $('mode').textContent=t(demo?'sample':'real');
+  $('switch').textContent=t(demo?'exit':'demo');
+  $('warning').textContent=storageOK?'':t('volatile');
+  $('privacy').textContent=t('privacy');
+  $('total').textContent=visible.length;
+  $('active').textContent=active;
+  $('down').textContent=timeText(down);
+  $('bars').replaceChildren();
+  if(!groups.size) $('bars').append(node('div',t('none'),'empty'));
+  for(const [device,group] of [...groups].sort((a,b)=>duration(b[1].periods)-duration(a[1].periods))) {
+    const row=node('div',undefined,'device');
+    const track=node('div',undefined,'track');
+    for (const [a,b] of mergePeriods(group.periods)) {
+      const ongoing=group.active && b===now;
+      const bar=node('div',undefined,'interval'+(ongoing?' open':''));
+      bar.style.left='min(calc(100% - 3px), '+100*(a-from)/(now-from)+'%)';
+      bar.style.width=100*(b-a)/(now-from)+'%';
+      bar.title=stamp(a)+' — '+(ongoing?t('pending'):stamp(b));
+      track.append(bar);
+    }
+    const label=node('div',device,'name');
+    label.prepend(node('i',undefined,group.active?'dot open':'dot'));
+    row.append(label,track,node('div',timeText(duration(group.periods)),'amount'));
+    $('bars').append(row);
+  }
+  const tbody=$('rows');
+  tbody.replaceChildren();
+  $('empty').hidden=visible.length>0;
+  for(const event of visible) {
+    const tr=node('tr');
+    tr.append(node('td',event.device));
+    for (const field of ['start','end','length']) {
+      const cell=node('td');
+      cell.dataset.label=t(field);
+      if(field==='length') cell.textContent=timeText((event.end??now)-event.start);
+      else if(event[field]===null) cell.append(node('span',t('pending'),'pill'));
+      else cell.textContent=stamp(event[field]);
+      tr.append(cell);
+    }
+    const actions=node('td');
+    if(event.end===null){
+      const close=node('button',t('restore'));
+      close.onclick=()=>{if(confirm(t('restoreCheck'))) commit(records().map(e=>e===event?{...e,end:nowMinute()}:e))};
+      actions.append(close);
+    }
+    const del=node('button',t('remove'),'remove');
+    del.onclick=()=>{if(confirm(t('delete'))) commit(records().filter(e=>e!==event))};
+    actions.append(del);
+    tr.append(actions);tbody.append(tr);
+  }
+}
+function translate() {
+  document.documentElement.lang=lang;
+  $('lang').value=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('name').placeholder=t('name');
+  $('flash').textContent='';
+  render();
+}
+$('lang').onchange=()=>{
+  lang=$('lang').value;
+  try {localStorage.setItem('hnm.lang',lang)} catch {storageOK=false}
+  translate();
+};
+$('span').onchange=render;
+$('switch').onclick=()=>{
+  demo=!demo;
+  if(demo) examples=sample();
+  else if(!saved.length) storeLog([]);
+  $('flash').textContent='';render();
+};
+$('add').onclick=()=>{
+  // Adding a real outage never mixes it with the example data.
+  if(demo){demo=false;render()}
+  $('editor').reset();
+  $('error').textContent='';
+  $('start').value=localMinute(nowMinute());
+  $('suggestions').replaceChildren(...[...new Set(saved.map(e=>e.device))].map(s=>new Option(s,s)));
+  $('dialog').showModal();
+};
+$('cancel').onclick=()=>$('dialog').close();
+$('editor').onsubmit=e=>{
+  e.preventDefault();
+  try {
+    const item=makeEvent($('name').value,$('start').value,$('end').value,nowMinute());
+    const next=combine(saved,[item]);
+    if(next.length===saved.length && next.every((v,i)=>v===saved[i])) throw Error('same');
+    if(item.end!==null && item.end<=nowMinute()-Number($('span').value)*60*MINUTE) $('span').value='all';
+    commit(next);
+    $('dialog').close();
+  } catch(err){$('error').textContent=t(err.message)||t('read')}
+};
+$('export').onclick=()=>{
+  const link=node('a');
+  link.href=URL.createObjectURL(new Blob([toCSV(records())],{type:'text/csv;charset=utf-8'}));
+  link.download='outages-'+(demo?'demo-':'')+localMinute(nowMinute()).slice(0,10)+'.csv';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];$('file').value='';
+  if(!file) return;
+  try {
+    if(file.size>2*1024*1024) throw Error('large');
+    const items=fromCSV(await file.text(),nowMinute());
+    const next=combine(saved,items);
+    if(demo && !confirm(t('switchImport'))) return;
+    demo=false;
+    $('span').value='all';
+    commit(next);
+    $('flash').textContent=t('imported')+' · '+items.length;
+  } catch(err){
+    $('flash').textContent=(err.row?t('line')+' '+err.row+' · ':'')+(t(err.message)||t('read'));
+  }
+};
+$('print').onclick=()=>window.print();
+translate();
+setInterval(()=>{if(!document.hidden && !$('dialog').open && !document.activeElement?.closest('tbody'))render()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && !$('dialog').open)render()});
+</script>
+</body>
+</html>
